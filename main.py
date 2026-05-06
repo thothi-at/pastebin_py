@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Form
+from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse
 
 app = FastAPI()
@@ -28,7 +28,7 @@ TEMPLATE = """<!DOCTYPE html>
 <body>
 <main class="container">
     <h1>Paste</h1>
-    <form method="POST" action="/">
+    <form method="POST" action="{action}">
         <textarea name="content" placeholder="[paste]" rows="10"></textarea>
         <input type="submit" class="outline" value="save">
         <hr>
@@ -39,7 +39,8 @@ TEMPLATE = """<!DOCTYPE html>
 </html>"""
 
 
-def render(pastes):
+def render(pastes, request: Request):
+    action = request.url_for("pastebin")
     items = ""
     for i, content in enumerate(reversed(pastes)):
         items += f"""
@@ -53,21 +54,21 @@ def render(pastes):
             <textarea id="p{i}" readonly>{content}</textarea>
         </details>
         <hr>"""
-    return TEMPLATE.format(items=items)
+    return TEMPLATE.format(items=items, action=action)
 
 
-@app.get("/", response_class=HTMLResponse)
-def index():
-    return render(pastes)
+@app.get("/", response_class=HTMLResponse, name="index")
+def index(request: Request):
+    return render(pastes, request)
 
 
-@app.post("/", response_class=HTMLResponse)
-def create(content: str = Form(default="")):
+@app.post("/", response_class=HTMLResponse, name="/pastebin")
+def create(request: Request, content: str = Form(default="")):
     #if content.strip():
     pastes.append(content)
     if len (pastes) > MAX_PASTES:
         pastes.pop(0)
-    return render(pastes)
+    return render(pastes, request)
 
 
 if __name__ == "__main__":
